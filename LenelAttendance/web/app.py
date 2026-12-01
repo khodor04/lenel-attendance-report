@@ -289,6 +289,46 @@ def logs_page():
     return render_template('logs.html', logs=config.get_activity_logs(500))
 
 
+# ── API: test / readers ───────────────────────────────────────────────────────
+
+@app.route('/api/test_db')
+@login_required
+def api_test_db():
+    import database
+    ok, msg = database.test_connection()
+    return jsonify({'ok': ok, 'message': msg})
+
+
+@app.route('/api/test_smtp')
+@login_required
+def api_test_smtp():
+    import emailer
+    ok, msg = emailer.test_smtp()
+    return jsonify({'ok': ok, 'message': msg})
+
+
+@app.route('/api/readers')
+@login_required
+def api_readers():
+    import database
+    try:
+        readers = database.get_readers_from_view()
+        return jsonify({'ok': True, 'readers': readers})
+    except Exception as e:
+        return jsonify({'ok': False, 'message': str(e)})
+
+
+@app.route('/api/archive_threshold')
+@login_required
+def api_archive_threshold():
+    import database
+    try:
+        days = database.get_archive_threshold_days()
+        return jsonify({'ok': True, 'days': days})
+    except Exception as e:
+        return jsonify({'ok': False, 'message': str(e)})
+
+
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
 def _get_companies() -> list:

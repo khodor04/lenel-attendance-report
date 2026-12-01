@@ -2,142 +2,302 @@
 {% block title %}Settings{% endblock %}
 {% block content %}
 <div class="page-header">Settings</div>
-<hr class="mt-1 mb-4">
+<hr class="mt-1 mb-3">
 
-<form method="post">
-<div class="row g-4">
+<ul class="nav nav-tabs mb-4" id="settingsTabs">
+  <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-db">Database</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-email">Email / SMTP</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-readers">Reader List</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-system">System</button></li>
+</ul>
 
-  <!-- Database -->
-  <div class="col-12">
-    <div class="card">
-      <div class="card-header fw-semibold" style="background:#f0f4fb;color:var(--brand)">
-        <i class="bi bi-database me-1"></i> Database Connection
+<div class="tab-content">
+
+  <!-- ── Database ───────────────────────────────────────────────────────────── -->
+  <div class="tab-pane fade show active" id="tab-db">
+    <form method="post" id="form-db">
+    <input type="hidden" name="_tab" value="db">
+    <div class="card"><div class="card-body row g-3">
+
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">SQL Server</label>
+        <input name="db_server" type="text" class="form-control" value="{{ s.get('db_server','') }}">
       </div>
-      <div class="card-body row g-3">
-        <div class="col-md-4">
-          <label class="form-label">Server</label>
-          <input name="db_server" type="text" class="form-control" value="{{ s.get('db_server','') }}">
-        </div>
-        <div class="col-md-4">
-          <label class="form-label">Database Name</label>
-          <input name="db_name" type="text" class="form-control" value="{{ s.get('db_name','') }}">
-        </div>
-        <div class="col-md-4">
-          <label class="form-label">Authentication</label>
-          <select name="db_auth" class="form-select">
-            <option value="windows" {% if s.get('db_auth','windows') == 'windows' %}selected{% endif %}>Windows Authentication</option>
-            <option value="sql"     {% if s.get('db_auth') == 'sql' %}selected{% endif %}>SQL Server Login</option>
-          </select>
-        </div>
-        <div class="col-md-4">
-          <label class="form-label">Username <span class="text-muted small">(SQL auth only)</span></label>
-          <input name="db_user" type="text" class="form-control" value="{{ s.get('db_user','') }}" autocomplete="off">
-        </div>
-        <div class="col-md-4">
-          <label class="form-label">Password <span class="text-muted small">(leave blank to keep)</span></label>
-          <input name="db_password" type="password" class="form-control" autocomplete="new-password">
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Database Name</label>
+        <input name="db_name" type="text" class="form-control" value="{{ s.get('db_name','') }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Authentication</label>
+        <select name="db_auth" class="form-select">
+          <option value="windows" {% if s.get('db_auth','windows')=='windows' %}selected{% endif %}>Windows Authentication</option>
+          <option value="sql"     {% if s.get('db_auth')=='sql' %}selected{% endif %}>SQL Server Login</option>
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">SQL Username</label>
+        <input name="db_user" type="text" class="form-control" value="{{ s.get('db_user','') }}" autocomplete="off">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">SQL Password <span class="text-muted fw-normal small">(leave blank to keep)</span></label>
+        <div class="input-group">
+          <input name="db_password" type="password" class="form-control" id="db_pwd" autocomplete="new-password">
+          <button type="button" class="btn btn-outline-secondary" onclick="togglePwd('db_pwd',this)">Show</button>
         </div>
       </div>
-    </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Output Folder</label>
+        <input name="output_folder" type="text" class="form-control" value="{{ s.get('output_folder','') }}">
+      </div>
+
+      <div class="col-12">
+        <label class="form-label fw-semibold">Archive Threshold</label>
+        <div id="arch-threshold" class="text-muted small">
+          <span class="spinner-border spinner-border-sm"></span> Loading…
+        </div>
+      </div>
+
+      <div class="col-12 d-flex gap-2 align-items-center flex-wrap">
+        <button type="submit" class="btn fw-semibold" style="background:var(--brand);color:#fff">Save Settings</button>
+        <button type="button" class="btn btn-outline-secondary" onclick="testDB()">Test Connection</button>
+        <span id="db-test-result" class="small ms-2"></span>
+      </div>
+
+    </div></div>
+    </form>
   </div>
 
-  <!-- SMTP -->
-  <div class="col-12">
-    <div class="card">
-      <div class="card-header fw-semibold" style="background:#f0f4fb;color:var(--brand)">
-        <i class="bi bi-envelope me-1"></i> Email (SMTP)
+  <!-- ── Email / SMTP ───────────────────────────────────────────────────────── -->
+  <div class="tab-pane fade" id="tab-email">
+    <form method="post" id="form-email">
+    <input type="hidden" name="_tab" value="email">
+    <div class="card"><div class="card-body row g-3">
+
+      <div class="col-md-5">
+        <label class="form-label fw-semibold">SMTP Server</label>
+        <input name="smtp_server" type="text" class="form-control" value="{{ s.get('smtp_server','') }}">
       </div>
-      <div class="card-body row g-3">
-        <div class="col-md-5">
-          <label class="form-label">SMTP Server</label>
-          <input name="smtp_server" type="text" class="form-control" value="{{ s.get('smtp_server','') }}">
+      <div class="col-md-2">
+        <label class="form-label fw-semibold">Port</label>
+        <input name="smtp_port" type="number" class="form-control" value="{{ s.get('smtp_port','587') }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold">Encryption</label>
+        <select name="smtp_use_tls" class="form-select">
+          <option value="1" {% if s.get('smtp_use_tls','1')=='1' %}selected{% endif %}>STARTTLS (port 587)</option>
+          <option value="0" {% if s.get('smtp_use_tls')=='0' %}selected{% endif %}>None</option>
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Username</label>
+        <input name="smtp_user" type="text" class="form-control" value="{{ s.get('smtp_user','') }}" autocomplete="off">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Password <span class="text-muted fw-normal small">(leave blank to keep)</span></label>
+        <div class="input-group">
+          <input name="smtp_password" type="password" class="form-control" id="smtp_pwd" autocomplete="new-password">
+          <button type="button" class="btn btn-outline-secondary" onclick="togglePwd('smtp_pwd',this)">Show</button>
         </div>
-        <div class="col-md-2">
-          <label class="form-label">Port</label>
-          <input name="smtp_port" type="number" class="form-control" value="{{ s.get('smtp_port','587') }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">From Address</label>
+        <input name="smtp_from" type="text" class="form-control" value="{{ s.get('smtp_from','') }}">
+      </div>
+
+      <div class="col-12 text-muted small fst-italic">
+        Tip: For Gmail use smtp.gmail.com:587 with an App Password (not your regular password).
+      </div>
+
+      <hr class="col-12 my-1">
+
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Missed-Run Alert Email</label>
+        <input name="alert_email" type="text" class="form-control" value="{{ s.get('alert_email','') }}"
+               placeholder="Comma-separated. Leave blank to disable.">
+        <div class="form-text">Only receives missed-run alerts — not regular reports.</div>
+      </div>
+
+      <div class="col-12 d-flex gap-2 align-items-center flex-wrap">
+        <button type="submit" class="btn fw-semibold" style="background:var(--brand);color:#fff">Save Settings</button>
+        <button type="button" class="btn btn-outline-secondary" onclick="testSMTP()">Test SMTP</button>
+        <span id="smtp-test-result" class="small ms-2"></span>
+      </div>
+
+    </div></div>
+    </form>
+  </div>
+
+  <!-- ── Reader List ────────────────────────────────────────────────────────── -->
+  <div class="tab-pane fade" id="tab-readers">
+    <div class="card"><div class="card-body">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <div class="fw-semibold" style="color:var(--brand)">Readers from Database Views</div>
+          <div class="text-muted small">Read-only view of all T&amp;A readers and their punch type as reported by the database.</div>
         </div>
-        <div class="col-md-2 d-flex align-items-end">
-          <div class="form-check pb-1">
-            <input class="form-check-input" type="checkbox" name="smtp_use_tls" id="use_tls"
-                   value="1" {% if s.get('smtp_use_tls','1') == '1' %}checked{% endif %}>
-            <label class="form-check-label" for="use_tls">Use TLS</label>
+        <button class="btn btn-outline-secondary btn-sm" onclick="loadReaders()">
+          <i class="bi bi-arrow-clockwise me-1"></i>Refresh from DB
+        </button>
+      </div>
+      <div id="readers-status" class="text-muted small mb-2"></div>
+      <div style="max-height:420px;overflow-y:auto">
+        <table class="table table-sm table-hover mb-0" id="readers-table">
+          <thead class="table-light sticky-top">
+            <tr>
+              <th>Reader Description</th>
+              <th style="width:120px">Punch Type</th>
+            </tr>
+          </thead>
+          <tbody id="readers-body">
+            <tr><td colspan="2" class="text-muted text-center py-3">
+              <span class="spinner-border spinner-border-sm me-2"></span>Loading…
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- ── System ─────────────────────────────────────────────────────────────── -->
+  <div class="tab-pane fade" id="tab-system">
+    <form method="post" id="form-system">
+    <input type="hidden" name="_tab" value="system">
+    <div class="row g-4">
+
+      <!-- Auto-save -->
+      <div class="col-12">
+        <div class="card"><div class="card-header fw-semibold" style="background:#f0f4fb;color:var(--brand)">
+          <i class="bi bi-cloud-download me-1"></i>Auto-Save Daily Report
+        </div><div class="card-body row g-3">
+          <div class="col-12">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="auto_save_enabled"
+                     id="auto_save" value="1" {% if s.get('auto_save_enabled','1')=='1' %}checked{% endif %}>
+              <label class="form-check-label" for="auto_save">
+                Save yesterday's report automatically every day (no email, local only)
+              </label>
+            </div>
           </div>
-        </div>
-        <div class="col-md-4">
-          <label class="form-label">Username</label>
-          <input name="smtp_user" type="text" class="form-control" value="{{ s.get('smtp_user','') }}" autocomplete="off">
-        </div>
-        <div class="col-md-4">
-          <label class="form-label">Password <span class="text-muted small">(leave blank to keep)</span></label>
-          <input name="smtp_password" type="password" class="form-control" autocomplete="new-password">
-        </div>
-        <div class="col-md-4">
-          <label class="form-label">From Address</label>
-          <input name="smtp_from" type="text" class="form-control" value="{{ s.get('smtp_from','') }}">
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Output & Auto-save -->
-  <div class="col-12">
-    <div class="card">
-      <div class="card-header fw-semibold" style="background:#f0f4fb;color:var(--brand)">
-        <i class="bi bi-folder me-1"></i> Output & Auto-Save
-      </div>
-      <div class="card-body row g-3">
-        <div class="col-md-8">
-          <label class="form-label">Default Output Folder</label>
-          <input name="output_folder" type="text" class="form-control" value="{{ s.get('output_folder','') }}">
-        </div>
-        <div class="col-md-4 d-flex align-items-end">
-          <div class="form-check pb-1">
-            <input class="form-check-input" type="checkbox" name="auto_save_enabled" id="auto_save"
-                   value="1" {% if s.get('auto_save_enabled','1') == '1' %}checked{% endif %}>
-            <label class="form-check-label" for="auto_save">Daily Auto-Save</label>
+          <div class="col-md-3">
+            <label class="form-label fw-semibold">Run Time</label>
+            <input name="auto_save_time" type="time" class="form-control" value="{{ s.get('auto_save_time','01:00') }}">
           </div>
-        </div>
-        <div class="col-md-4">
-          <label class="form-label">Auto-Save Time</label>
-          <input name="auto_save_time" type="time" class="form-control" value="{{ s.get('auto_save_time','01:00') }}">
-        </div>
-        <div class="col-md-8">
-          <label class="form-label">Auto-Save Folder</label>
-          <input name="auto_save_folder" type="text" class="form-control" value="{{ s.get('auto_save_folder','') }}">
-        </div>
+          <div class="col-md-7">
+            <label class="form-label fw-semibold">Save Folder</label>
+            <input name="auto_save_folder" type="text" class="form-control" value="{{ s.get('auto_save_folder','') }}">
+          </div>
+        </div></div>
       </div>
+
+      <!-- Web App Login -->
+      <div class="col-12">
+        <div class="card"><div class="card-header fw-semibold" style="background:#f0f4fb;color:var(--brand)">
+          <i class="bi bi-lock me-1"></i>Web App Login
+        </div><div class="card-body row g-3">
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Username</label>
+            <input name="web_username" type="text" class="form-control"
+                   value="{{ s.get('web_username','admin') }}" autocomplete="off">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">New Password <span class="text-muted fw-normal small">(leave blank to keep)</span></label>
+            <div class="input-group">
+              <input name="web_password" type="password" class="form-control" id="web_pwd" autocomplete="new-password">
+              <button type="button" class="btn btn-outline-secondary" onclick="togglePwd('web_pwd',this)">Show</button>
+            </div>
+          </div>
+        </div></div>
+      </div>
+
+      <div class="col-12">
+        <button type="submit" class="btn fw-semibold" style="background:var(--brand);color:#fff">
+          <i class="bi bi-check-lg me-1"></i>Save Settings
+        </button>
+      </div>
+
     </div>
+    </form>
   </div>
 
-  <!-- Alerts & Web -->
-  <div class="col-12">
-    <div class="card">
-      <div class="card-header fw-semibold" style="background:#f0f4fb;color:var(--brand)">
-        <i class="bi bi-bell me-1"></i> Missed-Run Alerts &amp; Web Login
-      </div>
-      <div class="card-body row g-3">
-        <div class="col-md-8">
-          <label class="form-label">Missed-Run Alert Email <span class="text-muted small">(comma-separated, leave blank to disable)</span></label>
-          <input name="alert_email" type="text" class="form-control" value="{{ s.get('alert_email','') }}">
-        </div>
-        <div class="col-md-4">
-          <label class="form-label">Web App Username</label>
-          <input name="web_username" type="text" class="form-control" value="{{ s.get('web_username','admin') }}" autocomplete="off">
-        </div>
-        <div class="col-md-4">
-          <label class="form-label">New Web App Password <span class="text-muted small">(leave blank to keep)</span></label>
-          <input name="web_password" type="password" class="form-control" autocomplete="new-password">
-        </div>
-      </div>
-    </div>
-  </div>
+</div><!-- tab-content -->
+{% endblock %}
 
-  <div class="col-12">
-    <button type="submit" class="btn fw-semibold" style="background:var(--brand);color:#fff">
-      <i class="bi bi-check-lg me-1"></i> Save Settings
-    </button>
-  </div>
+{% block scripts %}
+<script>
+// Restore active tab on page reload
+document.addEventListener('DOMContentLoaded', function () {
+  const saved = sessionStorage.getItem('settingsTab');
+  if (saved) {
+    const btn = document.querySelector(`[data-bs-target="${saved}"]`);
+    if (btn) bootstrap.Tab.getOrCreateInstance(btn).show();
+  }
+  document.querySelectorAll('#settingsTabs button').forEach(btn => {
+    btn.addEventListener('shown.bs.tab', () => sessionStorage.setItem('settingsTab', btn.dataset.bsTarget));
+  });
 
-</div>
-</form>
+  loadArchiveThreshold();
+  loadReaders();
+});
+
+function togglePwd(id, btn) {
+  const el = document.getElementById(id);
+  const show = el.type === 'password';
+  el.type = show ? 'text' : 'password';
+  btn.textContent = show ? 'Hide' : 'Show';
+}
+
+function testDB() {
+  const el = document.getElementById('db-test-result');
+  el.className = 'small ms-2 text-muted';
+  el.textContent = 'Testing…';
+  fetch('/api/test_db').then(r => r.json()).then(d => {
+    el.className = `small ms-2 ${d.ok ? 'text-success' : 'text-danger'}`;
+    el.textContent = d.message;
+  });
+}
+
+function testSMTP() {
+  const el = document.getElementById('smtp-test-result');
+  el.className = 'small ms-2 text-muted';
+  el.textContent = 'Connecting…';
+  fetch('/api/test_smtp').then(r => r.json()).then(d => {
+    el.className = `small ms-2 ${d.ok ? 'text-success' : 'text-danger'}`;
+    el.textContent = d.message;
+  });
+}
+
+function loadArchiveThreshold() {
+  fetch('/api/archive_threshold').then(r => r.json()).then(d => {
+    const el = document.getElementById('arch-threshold');
+    if (d.ok) {
+      el.innerHTML = `<span class="text-success fw-semibold">${d.days} days</span>
+        <span class="text-muted ms-2 fst-italic">(auto-read from View_ArchiveConfig-App)</span>`;
+    } else {
+      el.innerHTML = `<span class="text-danger">Unavailable</span>`;
+    }
+  });
+}
+
+function loadReaders() {
+  document.getElementById('readers-status').textContent = 'Loading…';
+  fetch('/api/readers').then(r => r.json()).then(d => {
+    const tbody = document.getElementById('readers-body');
+    if (!d.ok) {
+      tbody.innerHTML = `<tr><td colspan="2" class="text-danger small p-3">${d.message}</td></tr>`;
+      document.getElementById('readers-status').textContent = '';
+      return;
+    }
+    const rows = d.readers.map(r => {
+      const pt = r.punch_type || '';
+      let badge = '';
+      if (pt === 'Entered') badge = '<span class="badge" style="background:#D5E8D4;color:#2D6A2D">Entered</span>';
+      else if (pt === 'Exited') badge = '<span class="badge" style="background:#DAE8FC;color:#1A4F8A">Exited</span>';
+      else badge = `<span class="badge bg-secondary-subtle text-secondary">${pt || '—'}</span>`;
+      return `<tr><td class="small">${r.readerdesc || ''}</td><td>${badge}</td></tr>`;
+    });
+    tbody.innerHTML = rows.length ? rows.join('') : '<tr><td colspan="2" class="text-muted text-center py-3">No readers found</td></tr>';
+    document.getElementById('readers-status').textContent = `${d.readers.length} reader/type combinations loaded.`;
+  });
+}
+</script>
 {% endblock %}
