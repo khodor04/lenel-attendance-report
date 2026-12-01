@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center gap-2 mb-1">
+  <a href="{{ url_for('profiles') }}" class="text-muted text-decoration-none small"><i class="bi bi-arrow-left"></i> Profiles</a>
+  <span class="text-muted">/</span>
+  <div class="page-header mb-0">{{ page_title }}</div>
+</div>
+<hr class="mt-2 mb-4">
+
+<form method="post">
+  <div class="row g-3">
+
+    <!-- Name / Title -->
+    <div class="col-md-6">
+      <label class="form-label fw-semibold">Profile Name <span class="text-danger">*</span></label>
+      <input name="name" type="text" class="form-control" required
+             value="{{ profile.name if profile else '' }}">
+    </div>
+    <div class="col-md-6">
+      <label class="form-label fw-semibold">Report Title</label>
+      <input name="title" type="text" class="form-control"
+             value="{{ profile.title if profile else '' }}"
+             placeholder="Appears in the report header">
+    </div>
+
+    <!-- Schedule -->
+    <div class="col-md-3">
+      <label class="form-label fw-semibold">Frequency</label>
+      <select name="frequency" id="freq" class="form-select">
+        {% for f in ['daily','weekly','monthly'] %}
+        <option value="{{ f }}" {% if profile and profile.frequency == f %}selected{% endif %}>{{ f | capitalize }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label fw-semibold">Run Time</label>
+      <input name="run_time" type="time" class="form-control"
+             value="{{ profile.run_time if profile else '01:00' }}">
+    </div>
+    <div class="col-md-3" id="dow-row" style="display:none">
+      <label class="form-label fw-semibold">Day of Week</label>
+      <select name="day_of_week" class="form-select">
+        {% for d in ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'] %}
+        <option value="{{ loop.index0 }}"
+          {% if profile and profile.day_of_week == loop.index0 %}selected{% endif %}>{{ d }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3" id="dom-row" style="display:none">
+      <label class="form-label fw-semibold">Day of Month</label>
+      <input name="day_of_month" type="number" class="form-control" min="1" max="28"
+             value="{{ profile.day_of_month if profile else 1 }}">
+    </div>
+
+    <!-- Format -->
+    <div class="col-12">
+      <label class="form-label fw-semibold d-block">Report Format</label>
+      <div class="form-check form-check-inline">
+        <input class="form-check-input" type="checkbox" name="include_excel" id="inc_excel"
+               {% if not profile or profile.include_excel %}checked{% endif %}>
+        <label class="form-check-label" for="inc_excel">Excel</label>
+      </div>
+      <div class="form-check form-check-inline">
+        <input class="form-check-input" type="checkbox" name="include_pdf" id="inc_pdf"
+               {% if profile and profile.include_pdf %}checked{% endif %}>
+        <label class="form-check-label" for="inc_pdf">PDF</label>
+      </div>
+      <div class="form-check form-check-inline">
+        <input class="form-check-input" type="checkbox" name="include_remarks" id="inc_remarks"
+               {% if not profile or profile.include_remarks %}checked{% endif %}>
+        <label class="form-check-label" for="inc_remarks">Include Remarks</label>
+      </div>
+    </div>
+
+    <!-- Company filter -->
+    {% if companies %}
+    <div class="col-md-6">
+      <label class="form-label fw-semibold">Filter by Company <span class="text-muted fw-normal">(Ctrl+click for multiple, blank = all)</span></label>
+      <select name="companies" class="form-select" multiple size="5">
+        {% for c in companies %}
+        <option value="{{ c }}"
+          {% if profile and c in profile.companies %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endif %}
+
+    <!-- Output folder -->
+    <div class="col-md-6">
+      <label class="form-label fw-semibold">Output Folder</label>
+      <input name="output_folder" type="text" class="form-control"
+             value="{{ profile.output_folder if profile else '' }}"
+             placeholder="Leave blank to use default from Settings">
+    </div>
+
+    <!-- Recipients / CC -->
+    <div class="col-md-6">
+      <label class="form-label fw-semibold">Recipients <span class="text-muted fw-normal">(one per line or comma-separated)</span></label>
+      <textarea name="recipients" class="form-control" rows="4"
+                placeholder="email@example.com">{{ profile.recipients | join('\n') if profile else '' }}</textarea>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label fw-semibold">CC</label>
+      <textarea name="cc" class="form-control" rows="4"
+                placeholder="Optional">{{ profile.cc | join('\n') if profile else '' }}</textarea>
+    </div>
+
+    <!-- Email subject / body -->
+    <div class="col-md-6">
+      <label class="form-label fw-semibold">Email Subject</label>
+      <input name="email_subject" type="text" class="form-control"
+             value="{{ profile.email_subject if profile else '' }}"
+             placeholder="Leave blank to use report title">
+    </div>
+    <div class="col-12">
+      <label class="form-label fw-semibold">Email Body</label>
+      <textarea name="email_body" class="form-control" rows="3">{{ profile.email_body if profile else '' }}</textarea>
+    </div>
+
+    <!-- Enabled -->
+    <div class="col-12">
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="enabled" id="enabled"
+               {% if not profile or profile.enabled %}checked{% endif %}>
+        <label class="form-check-label fw-semibold" for="enabled">Enable this profile</label>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="col-12 d-flex gap-2 mt-2">
+      <button type="submit" class="btn fw-semibold"
+              style="background:var(--brand);color:#fff">
+        <i class="bi bi-check-lg me-1"></i> {{ 'Save Profile' if profile else 'Create Profile' }}
+      </button>
+      <a href="{{ url_for('profiles') }}" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Jinja2 passes enumerate differently — provide it inline
+(function() {
+  const freq = document.getElementById('freq');
+  function update() {
+    document.getElementById('dow-row').style.display = freq.value === 'weekly'  ? '' : 'none';
+    document.getElementById('dom-row').style.display = freq.value === 'monthly' ? '' : 'none';
+  }
+  freq.addEventListener('change', update);
+  update();
+})();
+</script>
+{% endblock %}

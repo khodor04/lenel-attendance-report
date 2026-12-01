@@ -1,0 +1,157 @@
+{% extends 'base.html' %}
+{% block title %}Generate Report{% endblock %}
+{% block content %}
+<div class="page-header">Generate Report</div>
+<hr class="mt-1 mb-4">
+
+<div class="card">
+  <div class="card-body">
+    <div class="row g-3">
+
+      <!-- Date range -->
+      <div class="col-md-3">
+        <label class="form-label fw-semibold">Start Date</label>
+        <input type="date" id="start_date" class="form-control" required>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold">End Date</label>
+        <input type="date" id="end_date" class="form-control" required>
+      </div>
+
+      <!-- Title -->
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Report Title</label>
+        <input type="text" id="title" class="form-control" value="Attendance Report">
+      </div>
+
+      <!-- Format -->
+      <div class="col-12">
+        <label class="form-label fw-semibold d-block">Format</label>
+        <div class="form-check form-check-inline">
+          <input class="form-check-input" type="checkbox" id="inc_excel" checked>
+          <label class="form-check-label" for="inc_excel">Excel (.xlsx)</label>
+        </div>
+        <div class="form-check form-check-inline">
+          <input class="form-check-input" type="checkbox" id="inc_pdf">
+          <label class="form-check-label" for="inc_pdf">PDF</label>
+        </div>
+        <div class="form-check form-check-inline">
+          <input class="form-check-input" type="checkbox" id="inc_remarks" checked>
+          <label class="form-check-label" for="inc_remarks">Include Remarks</label>
+        </div>
+      </div>
+
+      <!-- Company filter -->
+      {% if companies %}
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Filter by Company <span class="text-muted fw-normal">(optional — Ctrl+click for multiple)</span></label>
+        <select id="companies" class="form-select" multiple size="4">
+          {% for c in companies %}
+          <option value="{{ c }}">{{ c }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+
+      <!-- Email -->
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Email Recipients <span class="text-muted fw-normal">(comma-separated, leave blank to skip)</span></label>
+        <textarea id="recipients" class="form-control" rows="3" placeholder="email1@example.com, email2@example.com"></textarea>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">CC</label>
+        <textarea id="cc" class="form-control" rows="2" placeholder="Optional"></textarea>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Email Subject</label>
+        <input type="text" id="email_subject" class="form-control" placeholder="Optional — defaults to report title">
+      </div>
+      <div class="col-12">
+        <label class="form-label fw-semibold">Email Body</label>
+        <textarea id="email_body" class="form-control" rows="3" placeholder="Optional message body"></textarea>
+      </div>
+
+      <!-- Action -->
+      <div class="col-12 mt-2">
+        <button id="gen-btn" class="btn fw-semibold" style="background:var(--brand);color:#fff;min-width:160px">
+          <i class="bi bi-file-earmark-spreadsheet me-1"></i> Generate
+        </button>
+      </div>
+
+      <!-- Progress -->
+      <div class="col-12">
+        <div id="gen-progress" class="d-none">
+          <div class="d-flex align-items-center gap-2">
+            <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+            <span id="gen-msg" class="text-muted small">Generating…</span>
+          </div>
+        </div>
+        <div id="gen-result" class="d-none alert mt-2"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('gen-btn').addEventListener('click', function () {
+  const start = document.getElementById('start_date').value;
+  const end   = document.getElementById('end_date').value;
+  if (!start || !end) { alert('Please select a date range.'); return; }
+
+  const companies = [...document.querySelectorAll('#companies option:checked')].map(o => o.value);
+  const payload = {
+    start_date:      start,
+    end_date:        end,
+    title:           document.getElementById('title').value,
+    include_excel:   document.getElementById('inc_excel').checked,
+    include_pdf:     document.getElementById('inc_pdf').checked,
+    include_remarks: document.getElementById('inc_remarks').checked,
+    companies:       companies,
+    recipients:      document.getElementById('recipients').value,
+    cc:              document.getElementById('cc').value,
+    email_subject:   document.getElementById('email_subject').value,
+    email_body:      document.getElementById('email_body').value,
+  };
+
+  this.disabled = true;
+  document.getElementById('gen-progress').classList.remove('d-none');
+  document.getElementById('gen-result').classList.add('d-none');
+
+  fetch('/generate/start', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.error) { showResult('danger', data.error); return; }
+    poll(data.job_id);
+  });
+});
+
+function poll(jid) {
+  fetch(`/generate/status/${jid}`)
+    .then(r => r.json())
+    .then(job => {
+      if (job.status === 'running') {
+        document.getElementById('gen-msg').textContent = job.message || 'Generating…';
+        setTimeout(() => poll(jid), 2000);
+      } else {
+        document.getElementById('gen-progress').classList.add('d-none');
+        document.getElementById('gen-btn').disabled = false;
+        showResult(job.status === 'done' ? 'success' : 'danger', job.message);
+      }
+    });
+}
+
+function showResult(type, msg) {
+  const el = document.getElementById('gen-result');
+  el.className = `alert alert-${type} mt-2`;
+  el.textContent = msg;
+  el.classList.remove('d-none');
+}
+</script>
+{% endblock %}

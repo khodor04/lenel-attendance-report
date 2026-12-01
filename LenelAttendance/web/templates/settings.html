@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<div class="page-header">Settings</div>
+<hr class="mt-1 mb-4">
+
+<form method="post">
+<div class="row g-4">
+
+  <!-- Database -->
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header fw-semibold" style="background:#f0f4fb;color:var(--brand)">
+        <i class="bi bi-database me-1"></i> Database Connection
+      </div>
+      <div class="card-body row g-3">
+        <div class="col-md-4">
+          <label class="form-label">Server</label>
+          <input name="db_server" type="text" class="form-control" value="{{ s.get('db_server','') }}">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Database Name</label>
+          <input name="db_name" type="text" class="form-control" value="{{ s.get('db_name','') }}">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Authentication</label>
+          <select name="db_auth" class="form-select">
+            <option value="windows" {% if s.get('db_auth','windows') == 'windows' %}selected{% endif %}>Windows Authentication</option>
+            <option value="sql"     {% if s.get('db_auth') == 'sql' %}selected{% endif %}>SQL Server Login</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Username <span class="text-muted small">(SQL auth only)</span></label>
+          <input name="db_user" type="text" class="form-control" value="{{ s.get('db_user','') }}" autocomplete="off">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Password <span class="text-muted small">(leave blank to keep)</span></label>
+          <input name="db_password" type="password" class="form-control" autocomplete="new-password">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SMTP -->
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header fw-semibold" style="background:#f0f4fb;color:var(--brand)">
+        <i class="bi bi-envelope me-1"></i> Email (SMTP)
+      </div>
+      <div class="card-body row g-3">
+        <div class="col-md-5">
+          <label class="form-label">SMTP Server</label>
+          <input name="smtp_server" type="text" class="form-control" value="{{ s.get('smtp_server','') }}">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Port</label>
+          <input name="smtp_port" type="number" class="form-control" value="{{ s.get('smtp_port','587') }}">
+        </div>
+        <div class="col-md-2 d-flex align-items-end">
+          <div class="form-check pb-1">
+            <input class="form-check-input" type="checkbox" name="smtp_use_tls" id="use_tls"
+                   value="1" {% if s.get('smtp_use_tls','1') == '1' %}checked{% endif %}>
+            <label class="form-check-label" for="use_tls">Use TLS</label>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Username</label>
+          <input name="smtp_user" type="text" class="form-control" value="{{ s.get('smtp_user','') }}" autocomplete="off">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Password <span class="text-muted small">(leave blank to keep)</span></label>
+          <input name="smtp_password" type="password" class="form-control" autocomplete="new-password">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">From Address</label>
+          <input name="smtp_from" type="text" class="form-control" value="{{ s.get('smtp_from','') }}">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Output & Auto-save -->
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header fw-semibold" style="background:#f0f4fb;color:var(--brand)">
+        <i class="bi bi-folder me-1"></i> Output & Auto-Save
+      </div>
+      <div class="card-body row g-3">
+        <div class="col-md-8">
+          <label class="form-label">Default Output Folder</label>
+          <input name="output_folder" type="text" class="form-control" value="{{ s.get('output_folder','') }}">
+        </div>
+        <div class="col-md-4 d-flex align-items-end">
+          <div class="form-check pb-1">
+            <input class="form-check-input" type="checkbox" name="auto_save_enabled" id="auto_save"
+                   value="1" {% if s.get('auto_save_enabled','1') == '1' %}checked{% endif %}>
+            <label class="form-check-label" for="auto_save">Daily Auto-Save</label>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Auto-Save Time</label>
+          <input name="auto_save_time" type="time" class="form-control" value="{{ s.get('auto_save_time','01:00') }}">
+        </div>
+        <div class="col-md-8">
+          <label class="form-label">Auto-Save Folder</label>
+          <input name="auto_save_folder" type="text" class="form-control" value="{{ s.get('auto_save_folder','') }}">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alerts & Web -->
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header fw-semibold" style="background:#f0f4fb;color:var(--brand)">
+        <i class="bi bi-bell me-1"></i> Missed-Run Alerts &amp; Web Login
+      </div>
+      <div class="card-body row g-3">
+        <div class="col-md-8">
+          <label class="form-label">Missed-Run Alert Email <span class="text-muted small">(comma-separated, leave blank to disable)</span></label>
+          <input name="alert_email" type="text" class="form-control" value="{{ s.get('alert_email','') }}">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Web App Username</label>
+          <input name="web_username" type="text" class="form-control" value="{{ s.get('web_username','admin') }}" autocomplete="off">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">New Web App Password <span class="text-muted small">(leave blank to keep)</span></label>
+          <input name="web_password" type="password" class="form-control" autocomplete="new-password">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12">
+    <button type="submit" class="btn fw-semibold" style="background:var(--brand);color:#fff">
+      <i class="bi bi-check-lg me-1"></i> Save Settings
+    </button>
+  </div>
+
+</div>
+</form>
+{% endblock %}
