@@ -142,15 +142,24 @@ function poll(jid) {
       } else {
         document.getElementById('gen-progress').classList.add('d-none');
         document.getElementById('gen-btn').disabled = false;
-        showResult(job.status === 'done' ? 'success' : 'danger', job.message);
+        showResult(job.status === 'done' ? 'success' : 'danger', job.message, job.files);
       }
     });
 }
 
-function showResult(type, msg) {
+function showResult(type, msg, files) {
   const el = document.getElementById('gen-result');
   el.className = `alert alert-${type} mt-2`;
-  el.textContent = msg;
+  let html = msg;
+  if (files && files.length) {
+    html += '<div class="mt-2 d-flex gap-2 flex-wrap">';
+    files.forEach(f => {
+      const icon = f.name.endsWith('.xlsx') ? '📊' : '📄';
+      html += `<a href="/download/${f.token}" class="btn btn-sm btn-outline-success" target="_blank">${icon} Download ${f.name}</a>`;
+    });
+    html += '</div>';
+  }
+  el.innerHTML = html;
   el.classList.remove('d-none');
 }
 </script>

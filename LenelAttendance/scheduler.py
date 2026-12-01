@@ -131,7 +131,7 @@ def generate_and_send(profile: dict, start_date: date, end_date: date) -> tuple:
             config.update_profile_run_status(profile['id'], f'Success ({len(records)} records)')
         config.log_activity(f"[{name}] Completed successfully", 'INFO')
         _notify(f"Done: {name} ({len(records)} records)")
-        return True, records
+        return True, records, attachments
 
     except PermissionError as e:
         msg = f"Cannot save report file — close it in Excel and retry. ({e})"
@@ -139,13 +139,13 @@ def generate_and_send(profile: dict, start_date: date, end_date: date) -> tuple:
         if profile.get('id') != '__auto_save__':
             config.update_profile_run_status(profile['id'], f'Error: {msg}')
         _notify(f"Error in {name}: {msg}")
-        return False, msg
+        return False, msg, []
     except Exception as e:
         config.log_activity(f"[{name}] Error: {e}", 'ERROR')
         if profile.get('id') != '__auto_save__':
             config.update_profile_run_status(profile['id'], f'Error: {e}')
         _notify(f"Error in {name}: {e}")
-        return False, str(e)
+        return False, str(e), []
 
 
 def get_report_dates(profile: dict, run_date: date) -> tuple:

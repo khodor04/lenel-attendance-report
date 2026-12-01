@@ -4,6 +4,7 @@ import uuid
 import hashlib
 import secrets
 import threading
+import mimetypes
 from datetime import date
 from functools import wraps
 from pathlib import Path
@@ -66,17 +67,27 @@ def login_required(f):
 _jobs: dict = {}
 _jobs_lock = threading.Lock()
 
+# token -> absolute file path  (for secure download)
+_download_tokens: dict = {}
+_tokens_lock = threading.Lock()
+
 
 def _new_job() -> str:
     jid = str(uuid.uuid4())
     with _jobs_lock:
-        _jobs[jid] = {'status': 'running', 'message': 'Starting…'}
+        _jobs[jid] = {'status': 'running', 'message': 'Starting…', 'files': []}
     return jid
 
 
-def _set_job(jid: str, status: str, message: str):
+def _set_job(jid: str, status: str, message: str, files: list = None):
+    tokens = []
+    for path in (files or []):
+        tok = str(uuid.uuid4())
+        with _tokens_lock:
+            _download_tokens[tok] = path
+        tokens.append({'token': tok, 'name': Path(path).name})
     with _jobs_lock:
-        _jobs[jid] = {'status': status, 'message': message}
+        _jobs[jid] = {'status': status, 'message': message, 'files': tokens}
 
 
 # ── Auth routes ───────────────────────────────────────────────────────────────
@@ -129,11 +140,12 @@ def run_now(pid):
     jid = _new_job()
 
     def _run():
-        ok, result = scheduler.generate_and_send(profile, start_date, end_date)
+        ok, result, files = scheduler.generate_and_send(profile, start_date, end_date)
         if ok:
             n = len(result) if isinstance(result, list) else '?'
             _set_job(jid, 'done',
-                     f'{n} records — {start_date.strftime("%d-%b-%Y")} to {end_date.strftime("%d-%b-%Y")}')
+                     f'{n} records — {start_date.strftime("%d-%b-%Y")} to {end_date.strftime("%d-%b-%Y")}',
+                     files=files)
         else:
             _set_job(jid, 'error', str(result))
 
@@ -178,10 +190,10 @@ def generate_start():
     }
 
     def _run():
-        ok, result = scheduler.generate_and_send(profile, start_date, end_date)
+        ok, result, files = scheduler.generate_and_send(profile, start_date, end_date)
         if ok:
             n = len(result) if isinstance(result, list) else '?'
-            _set_job(jid, 'done', f'Done — {n} records generated.')
+            _set_job(jid, 'done', f'Done — {n} records generated.', files=files)
         else:
             _set_job(jid, 'error', str(result))
 
@@ -287,6 +299,19 @@ def settings():
 def logs_page():
     import config
     return render_template('logs.html', logs=config.get_activity_logs(500))
+
+
+# ── Download generated files ──────────────────────────────────────────────────
+
+@app.route('/download/<token>')
+@login_required
+def download_file(token):
+    from flask import send_file, abort
+    with _tokens_lock:
+        path = _download_tokens.get(token)
+    if not path or not Path(path).is_file():
+        abort(404)
+    return send_file(path, as_attachment=True, download_name=Path(path).name)
 
 
 # ── API: test / readers ───────────────────────────────────────────────────────

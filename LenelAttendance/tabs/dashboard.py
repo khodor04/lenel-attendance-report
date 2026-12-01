@@ -135,7 +135,7 @@ class DashboardTab(ttk.Frame):
         self._run_status.set(f"Running '{name}'…")
 
         def run():
-            ok, result = scheduler.generate_and_send(profile, start_date, end_date)
+            ok, result, _files = scheduler.generate_and_send(profile, start_date, end_date)
             if ok:
                 msg = f"'{name}' sent successfully ({start_date.strftime('%d-%b-%Y')} to {end_date.strftime('%d-%b-%Y')})."
                 color = '#27AE60'
